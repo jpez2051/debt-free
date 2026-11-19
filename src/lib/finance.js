@@ -213,11 +213,20 @@ function dateFields(value, now) {
 function changeBalance(data,id,delta) {
   data.accounts=data.accounts.map(a=>a.id===id?{...a,balance:dollars(cents(a.balance)+delta)}:a)
 }
+export function cardPaymentMinimum(data, form, now=new Date()) {
+  const statement=data.cardStatements.find(item=>item.id===form.statementId&&item.cardId===form.cardId)
+  if(!statement||statement.needsReview||statement.supersededBy)return null
+  const date=form.date?new Date(`${form.date}T12:00:00`):now
+  return statementTotals(statement,data.payments,date).remaining
+}
+
 export function recordCardPayment(source, form, now=new Date()) {
   assertOpeningBalanceChoice(source,form)
   const data=prepareData(source,now),card=data.accounts.find(a=>a.id===form.cardId&&a.type==='credit'),bank=data.accounts.find(a=>a.id===form.bankId&&a.type!=='credit'),statement=data.cardStatements.find(s=>s.id===form.statementId&&s.cardId===form.cardId)
   if(!card||!bank||(form.statementId&&!statement)) throw new Error('Choose a cash account and card, and a statement belonging to that card or leave it for review.')
-  const value=amount(form.amount),historical=Boolean(form.historical)
+  const selectedAmount=form.amountChoice==='minimum'?cardPaymentMinimum(data,form,now):form.amount
+  if(form.amountChoice==='minimum'&&(selectedAmount===null||selectedAmount===0))throw Error('Select a confirmed statement with a minimum still due, or choose Other amount.')
+  const value=amount(selectedAmount),historical=Boolean(form.historical)
   const p={id:crypto.randomUUID(),status:!form.historical&&form.status==='pending'?'pending':'cleared',...dateFields(form.date,now),cardId:card.id,cardName:card.name,bankId:bank.id,bankName:bank.name,amount:value,kind:'payment',historical,statementId:statement?.id||'',assignmentStatus:statement?'confirmed':historical?'general':form.paymentIntent==='extra'?'extra':'unassigned',...(statement?{cycleDueDateBefore:statement.dueDate}:{}),cycleAdvanced:false}
   if(!historical&&form.status!=='pending'){changeBalance(data,bank.id,-cents(value));changeBalance(data,card.id,-cents(value))}
   data.payments.unshift(p)

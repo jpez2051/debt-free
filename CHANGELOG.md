@@ -2,6 +2,11 @@
 
 All notable Debt Free builds are tracked here.
 
+## v0.15.5 — Choose minimum or another card payment amount
+
+- Selecting a statement defaults to its remaining minimum, calculated through the payment date and refreshed at save.
+- Offer Other amount for custom and extra payments, with guidance when a minimum is already met or a statement needs confirmation.
+
 ## v0.15.4 — Reversible installment tracking for bills
 
 - Convert an existing recurring bill into an installment plan without changing its schedule, balances or payment history.
