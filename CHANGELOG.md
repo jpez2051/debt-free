@@ -2,6 +2,14 @@
 
 All notable Debt Free builds are tracked here.
 
+## v0.16.0 — Maintainability foundation
+
+- Preserve v0.15.6 on a dedicated recovery branch before structural changes.
+- Extract the transfer form and transfer-domain rules from the main application and finance modules without changing intended money behavior.
+- Move shared form controls out of App and add focused transfer-domain regression tests.
+- Add maintainability size budgets to the standard verification command so known hotspots cannot silently grow back while they are decomposed.
+- Document dependency direction and release rules for future feature work.
+
 ## v0.15.6 — Transfer in from an untracked account
 
 - Record money moved into a tracked cash account from an untracked source such as savings without creating or tracking that source account.
