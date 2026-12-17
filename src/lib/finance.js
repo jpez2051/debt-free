@@ -1,7 +1,8 @@
 import { scheduledBillDate } from './installments.js'
 import {expenseDescription} from './description.js'
 import { assertOpeningBalanceChoice } from './openingBalanceGuard.js'
-import { categorizeSpendingEntry, TRANSFER_PURPOSES } from './categories.js'
+import { categorizeSpendingEntry } from './categories.js'
+import { normalizeTransferDirection, trackedTransferDestination, transferCounterpartyName, transferPrimaryAccountDelta, transferRecordFields, validateTransferSetup } from './transfers.js'
 import { allocateRefund, refundReportingParts } from './refundAllocation.js'
 import { expandSplits, validateSplits } from './splitSpending.js'
 import { amendedBillSchedule, billCadenceChange, billScheduleAt } from './billSchedule.js'
@@ -133,7 +134,7 @@ export function prepareData(source, now = new Date()) {
 }
 
 export function hasDuplicateLedgerTransaction(source,form,kind){
-  const direction=kind==='transfer'&&form.transferDirection==='in'?'in':'out',destination=kind==='transfer'&&direction==='out'&&form.toAccountId?(source.accounts||[]).find(a=>a.id===form.toAccountId):null
+  const direction=kind==='transfer'?normalizeTransferDirection(form):'out',destination=kind==='transfer'?trackedTransferDestination(source.accounts||[],form):null
   const merchant=String(destination?.name||form.merchant||({income:'Income',transfer:'External transfer',purchase:'Expense',refund:'Refund'}[kind]||'')).trim().toLocaleLowerCase()
   return (source.transactions||[]).some(item=>item.id!==form.id&&item.kind===kind&&item.accountId===form.accountId&&transactionDay(item)===(form.date||'')&&cents(item.amount)===cents(form.amount)&&String(item.merchant||'').trim().toLocaleLowerCase()===merchant&&(kind!=='transfer'||((item.transferDirection||'out')===direction&&(item.toAccountId||'')===(form.toAccountId||''))))
 }
@@ -360,7 +361,8 @@ export function recordRefund(source,form,now=new Date()) {
 }
 
 function transactionEffect(entry, account) {
-  const sign=entry.kind==='refund'?(account.type==='credit'?-1:1):entry.kind==='income'?1:entry.kind==='transfer'?(entry.transferDirection==='in'?1:-1):account.type==='credit'?1:-1
+  if(entry.kind==='transfer')return transferPrimaryAccountDelta(entry,cents(entry.amount))
+  const sign=entry.kind==='refund'?(account.type==='credit'?-1:1):entry.kind==='income'?1:account.type==='credit'?1:-1
   return sign*cents(entry.amount)
 }
 function applyTransactionBalances(data,entry,direction=1){
@@ -373,23 +375,18 @@ export function incomeLinkAheadOfDeposit(scheduledDate,depositDate){
 }
 export function saveLedgerTransaction(source,form,kind,now=new Date()) {
   assertOpeningBalanceChoice(source,form)
-  const transferDirection=kind==='transfer'&&form.transferDirection==='in'?'in':'out'
-  const data=prepareData(source,now),account=data.accounts.find(a=>a.id===form.accountId),destination=kind==='transfer'&&transferDirection==='out'&&form.toAccountId?data.accounts.find(a=>a.id===form.toAccountId):null,value=amount(form.amount),old=data.transactions.find(t=>t.id===form.id)
+  const data=prepareData(source,now),account=data.accounts.find(a=>a.id===form.accountId),value=amount(form.amount),old=data.transactions.find(t=>t.id===form.id)
   if(!account)throw new Error('Choose an account.')
   if(old){const refunds=data.transactions.filter(t=>t.kind==='refund'&&t.originalTransactionId===old.id);if(refunds.length&&(kind!=='purchase'||refunds.some(t=>t.accountId!==account.id||transactionDay(t)<form.date)||refunds.reduce((sum,t)=>sum+cents(t.amount),0)>cents(value)))throw Error('This edit conflicts with linked refunds. Keep their account, date order and original amount valid.')}
   if(['income','transfer'].includes(kind)&&account.type==='credit')throw new Error('Choose a cash account for income or external transfers.')
-  if(kind==='transfer'&&transferDirection==='in'&&form.toAccountId)throw new Error('An incoming transfer from an untracked account cannot also have a tracked destination. Choose the receiving account instead.')
-  if(kind==='transfer'&&transferDirection==='out'&&form.toAccountId&&!destination)throw new Error('Choose a valid tracked destination account or an outside destination.')
-  if(destination&&(destination.type==='credit'||destination.id===account.id))throw new Error('Choose a different cash account as the transfer destination.')
-  if(kind==='transfer'&&!destination&&!form.merchant?.trim())throw new Error(transferDirection==='in'?'Enter the untracked source, such as Savings.':'Enter the outside destination, such as Acorns.')
-  if(kind==='transfer'&&!TRANSFER_PURPOSES.includes(form.transferPurpose))throw new Error('Choose what this transfer is for.')
+  const transfer=kind==='transfer'?validateTransferSetup(data.accounts,account,form):null,destination=transfer?.destination||null
   const incomeSchedule=kind==='income'&&form.incomeScheduleId?data.incomeSchedules.find(item=>item.id===form.incomeScheduleId):null
   if(kind==='income'&&form.incomeScheduleId&&(!incomeSchedule||!calendarDate(form.scheduledIncomeDate)))throw new Error('Choose a valid expected deposit to match this income.')
   if(incomeSchedule&&(!old||old.incomeScheduleId!==incomeSchedule.id||old.scheduledIncomeDate!==form.scheduledIncomeDate)&&data.transactions.some(t=>t.id!==old?.id&&t.kind==='income'&&t.incomeScheduleId===incomeSchedule.id&&t.scheduledIncomeDate===form.scheduledIncomeDate))throw Error('A deposit is already linked to this payday. Edit or confirm the existing deposit; record any separate actual deposit without linking it to the same payday.')
   if(incomeSchedule&&incomeLinkAheadOfDeposit(form.scheduledIncomeDate,form.date))throw new Error('This deposit is more than a week before the expected payday. Check the date or unlink the expected deposit so a future paycheck is not marked received.')
   if(old&&!old.historical&&old.status!=='pending')applyTransactionBalances(data,old,-1)
-  const merchant=kind==='transfer'?(destination?.name||form.merchant).trim():(form.merchant||({income:'Income',purchase:'Expense',refund:'Refund'}[kind])).trim()
-  const item={...old,id:old?.id||crypto.randomUUID(),initiatedDate:form.initiatedDate||old?.initiatedDate||'',incomeScheduleId:'',scheduledIncomeDate:'',...dateFields(form.date,now),kind,status:!form.historical&&form.status==='pending'?'pending':'cleared',importedExpense:Boolean(form.importedExpense),categoryReviewed:form.categoryReviewed===true,description:expenseDescription(form.description===undefined?old?.description:form.description),splits:validateSplits(form.splits,value),accountId:account.id,merchant,amount:value,category:kind==='income'?'Income':kind==='transfer'?'Transfer':form.category||'Other',subcategory:['purchase','refund'].includes(kind)?form.subcategory||'':'',historical:Boolean(form.historical),...(kind==='transfer'?{toAccountId:destination?.id||'',transferPurpose:form.transferPurpose,transferDirection}:{}),...(incomeSchedule?{incomeScheduleId:incomeSchedule.id,scheduledIncomeDate:form.scheduledIncomeDate}:{})}
+  const merchant=kind==='transfer'?transferCounterpartyName(form,destination):(form.merchant||({income:'Income',purchase:'Expense',refund:'Refund'}[kind])).trim()
+  const item={...old,id:old?.id||crypto.randomUUID(),initiatedDate:form.initiatedDate||old?.initiatedDate||'',incomeScheduleId:'',scheduledIncomeDate:'',...dateFields(form.date,now),kind,status:!form.historical&&form.status==='pending'?'pending':'cleared',importedExpense:Boolean(form.importedExpense),categoryReviewed:form.categoryReviewed===true,description:expenseDescription(form.description===undefined?old?.description:form.description),splits:validateSplits(form.splits,value),accountId:account.id,merchant,amount:value,category:kind==='income'?'Income':kind==='transfer'?'Transfer':form.category||'Other',subcategory:['purchase','refund'].includes(kind)?form.subcategory||'':'',historical:Boolean(form.historical),...(kind==='transfer'?transferRecordFields(form,destination):{}),...(incomeSchedule?{incomeScheduleId:incomeSchedule.id,scheduledIncomeDate:form.scheduledIncomeDate}:{})}
   for(const refund of data.transactions.filter(t=>t.kind==='refund'&&t.originalTransactionId===item.id))allocateRefund({...data,transactions:data.transactions.map(t=>t.id===item.id?item:t)},{...refund,splits:refundReportingParts({...data,transactions:data.transactions.map(t=>t.id===item.id?item:t)},refund)},item)
   if(!item.historical&&item.status!=='pending')applyTransactionBalances(data,item)
   data.transactions=old?data.transactions.map(t=>t.id===old.id?item:t):[item,...data.transactions]
