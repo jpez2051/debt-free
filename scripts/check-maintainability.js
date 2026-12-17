@@ -1,7 +1,8 @@
 import { readFile, readdir } from 'node:fs/promises'
 import { join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const root=new URL('../',import.meta.url)
+const root=fileURLToPath(new URL('../',import.meta.url))
 const budgets={
   'src/App.jsx':63000,
   'src/lib/finance.js':38500,
@@ -23,11 +24,11 @@ async function walk(dir){
   return files
 }
 
-const srcPath=new URL('../src/',import.meta.url)
+const srcPath=fileURLToPath(new URL('../src/',import.meta.url))
 const srcFiles=await walk(srcPath)
 let failed=false
 for(const file of srcFiles){
-  const rel=relative(new URL('../',import.meta.url).pathname,file).replaceAll('\\','/')
+  const rel=relative(root,file).replaceAll('\\','/')
   const extension=file.slice(file.lastIndexOf('.'))
   if(!sourceExtensions.has(extension))continue
   const content=await readFile(file,'utf8')
