@@ -55,7 +55,7 @@ export function categoryLabel(entry){
 }
 
 export const categorizeSpendingEntry=entry=>({...entry,...categorySelection(entry)})
-export const isSavedOrInvestedTransfer=entry=>entry?.kind==='transfer'&&['Savings contribution','Investment contribution'].includes(entry.transferPurpose)
+export const isSavedOrInvestedTransfer=entry=>entry?.kind==='transfer'&&entry.transferDirection!=='in'&&['Savings contribution','Investment contribution'].includes(entry.transferPurpose)
 
 export function isDiscretionaryEntry(entry){
   const {category,subcategory}=categorySelection(entry)
