@@ -1,7 +1,7 @@
 {
   "name": "debt-free",
   "private": true,
-  "version": "0.15.6",
+  "version": "0.16.0",
   "type": "module",
   "packageManager": "pnpm@11.19.0",
   "scripts": {
@@ -9,7 +9,7 @@
     "test": "node --test",
     "verify:version": "node scripts/check-version.js",
     "build": "vite build",
-    "check": "node --test && node scripts/check-version.js && vite build",
+    "check": "node --test && node scripts/check-version.js && node scripts/check-maintainability.js && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
