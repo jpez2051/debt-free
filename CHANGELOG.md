@@ -2,6 +2,12 @@
 
 All notable Debt Free builds are tracked here.
 
+## v0.15.6 — Transfer in from an untracked account
+
+- Record money moved into a tracked cash account from an untracked source such as savings without creating or tracking that source account.
+- Increase the tracked destination balance while keeping the transfer out of income, spending, saved/invested totals, and bill conversion.
+- Show inbound transfers distinctly in Activity and the dashboard money-flow summary, while preserving existing tracked-account and outside-destination transfers.
+
 ## v0.15.5 — Choose minimum or another card payment amount
 
 - Selecting a statement defaults to its remaining minimum, calculated through the payment date and refreshed at save.

@@ -43,7 +43,7 @@ Debt Free is a privacy-first debt payoff planner and progress tracker built to m
 - Show month-over-month and six-month spending trends.
 - Organize spending by main category and subcategory, including groceries, restaurants, fast food, snacks, fuel, subscriptions, and other practical distinctions.
 - Learn each frequently used merchant's usual category while keeping the suggestion editable for mixed-purpose stores.
-- Transfer money between tracked cash accounts with both balances updated, or record an outside savings/investment contribution without counting it as spending.
+- Transfer money between tracked cash accounts with both balances updated, record an outside savings/investment contribution without counting it as spending, or move money in from an untracked source such as savings without tracking that source balance.
 - Report saved and invested transfers separately from net spending.
 - Guide initial setup and chart comparable credit-score trends.
 - Track recurring subscriptions paid from cash or charged to credit cards.
