@@ -1,4 +1,4 @@
-import { calendarDate, cents, dollars, localDate, transactionDay } from './finance.js'
+import { calendarDate, cents, dollars, localDate, transactionDay } from './financePrimitives.js'
 
 export function scheduledBillDate(bill, date) {
   const plan = bill.installmentPlan

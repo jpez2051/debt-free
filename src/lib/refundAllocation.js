@@ -1,4 +1,4 @@
-import { cents, dollars } from './finance.js'
+import { cents, dollars } from './financePrimitives.js'
 import { categorizeSpendingEntry } from './categories.js'
 import { validateSplits } from './splitSpending.js'
 

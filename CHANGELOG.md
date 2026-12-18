@@ -2,6 +2,15 @@
 
 All notable Debt Free builds are tracked here.
 
+## v0.16.4 — Finance domain boundaries
+
+- Preserve v0.16.3 on a dedicated recovery branch before splitting the finance hotspot.
+- Extract integer-money/local-date primitives into a dependency-light module and point installment, refund and split-spending helpers directly at it.
+- Extract read-only statement, bill-obligation and cash-reserve calculations into an obligation-accounting module.
+- Extract net-spending aggregation into a spending-ledger module while keeping `finance.js` exports backward compatible for existing callers.
+- Keep mutation-heavy financial commands in the existing module for now rather than combine architectural cleanup with a risky rewrite.
+- Reduce `finance.js` from roughly 38,000 to 32,000 characters and tighten CI budgets for all newly separated domains.
+
 ## v0.16.3 — Activity page boundary
 
 - Preserve v0.16.2 on a dedicated recovery branch before extracting Activity.

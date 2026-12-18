@@ -1,32 +1,17 @@
 import { scheduledBillDate } from './installments.js'
 import {expenseDescription} from './description.js'
 import { assertOpeningBalanceChoice } from './openingBalanceGuard.js'
-import { categorizeSpendingEntry } from './categories.js'
 import { normalizeTransferDirection, trackedTransferDestination, transferCounterpartyName, transferPrimaryAccountDelta, transferRecordFields, validateTransferSetup } from './transfers.js'
 import { allocateRefund, refundReportingParts } from './refundAllocation.js'
-import { expandSplits, validateSplits } from './splitSpending.js'
+import { validateSplits } from './splitSpending.js'
 import { amendedBillSchedule, billCadenceChange, billScheduleAt } from './billSchedule.js'
+import { calendarDate, cents, dollars, dueInMonth, localDate, nextBillDate, transactionDay } from './financePrimitives.js'
+import { billDisplayCycle, cashAfterObligations, cashThroughMonthEnd, cycleTotals, statementCycleMismatch, statementTotals, trackedObligations } from './obligationAccounting.js'
+import { netSpendingEntries } from './spendingLedger.js'
 
-// Money is calculated in integer cents; dates identifying obligations are local calendar dates.
-export const cents = value => Math.round(Number(value || 0) * 100)
-export const dollars = value => value / 100
-export const localDate = (now = new Date()) => `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`
-export function calendarDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false
-  const date = new Date(`${value}T12:00:00`)
-  return !Number.isNaN(date.getTime()) && localDate(date) === value
-}
-export function dueInMonth(year, month, day) {
-  return localDate(new Date(year, month, Math.min(Math.max(Number(day)||1,1),new Date(year,month+1,0).getDate()),12))
-}
-export function nextBillDate(date, bill) {
-  const d = new Date(`${date}T12:00:00`)
-  const annualDay=new Date(`${bill.recurrenceAnchorDate||bill.nextDueDate||date}T12:00:00`).getDate()
-  return dueInMonth(d.getFullYear()+(bill.frequency==='annual'?1:0),bill.frequency==='annual'?new Date(`${bill.recurrenceAnchorDate||bill.nextDueDate||date}T12:00:00`).getMonth():d.getMonth()+1,bill.frequency==='annual'?annualDay:bill.dueDay||d.getDate())
-}
-export const transactionDay = entry => entry.localDate || localDate(new Date(entry.date))
-const sum = entries => dollars(entries.reduce((total,p)=>total+cents(p.amount),0))
-const posted = (p, now) => p.status!=='pending'&&transactionDay(p) <= localDate(now)
+export { calendarDate, cents, dollars, dueInMonth, localDate, nextBillDate, transactionDay }
+export { billDisplayCycle, cashAfterObligations, cashThroughMonthEnd, cycleTotals, statementCycleMismatch, statementTotals, trackedObligations }
+export { netSpendingEntries }
 
 // An older bill workflow could append the same deterministic occurrence twice.
 // Only discard an empty twin when the other copy has the same bill/date/estimate
@@ -156,52 +141,6 @@ export function saveRecurringBill(source,form,now=new Date()){
   return prepareData(data,now)
 }
 
-export function statementCycleMismatch(statement,payments) {
-  if(!statement||!calendarDate(statement.dueDate))return ''
-  return payments.filter(p=>p.assignmentStatus==='confirmed'&&p.statementId===statement.id&&p.cardId===statement.cardId)
-    .map(p=>p.cycleDueDateBefore)
-    .find(due=>calendarDate(due)&&due.slice(0,7)!==statement.dueDate.slice(0,7)&&statement.id.endsWith(`-${due}`))||''
-}
-export function statementTotals(statement, payments, now=new Date()) {
-  const oldDue=statementCycleMismatch(statement,payments)
-  const actualPaid=sum(payments.filter(p=>p.assignmentStatus==='confirmed'&&p.statementId===statement.id&&p.cardId===statement.cardId&&posted(p,now)&&(!oldDue||p.cycleDueDateBefore!==oldDue)))
-  return {required:statement.minimum,actualPaid,paid:Math.min(statement.minimum,actualPaid),remaining:dollars(Math.max(0,cents(statement.minimum)-cents(actualPaid)))}
-}
-export function cycleTotals(cycle, payments, now=new Date()) {
-  const required=cycle.actualAmount??cycle.expectedAmount,actualPaid=sum(payments.filter(p=>!p.installmentExtra&&p.cycleId===cycle.id&&posted(p,now)))
-  return {required,actualPaid,paid:actualPaid,remaining:['skipped','waived'].includes(cycle.status)?0:dollars(Math.max(0,cents(required)-cents(actualPaid)))}
-}
-export function trackedObligations(data, now=new Date()) {
-  const today=localDate(now),find=id=>data.accounts.find(a=>a.id===id)
-  const cards=data.cardStatements.filter(s=>!s.supersededBy).map(s=>{const totals=statementTotals(s,data.payments,now);return {...s,...totals,statementId:s.id,id:`card-${s.id}`,kind:'card',name:`${find(s.cardId)?.name||'Card'} minimum`,dueDate:new Date(`${s.dueDate}T12:00:00`),dateKey:s.dueDate}}).filter(s=>s.remaining>0||s.dateKey>=today||s.needsReview)
-  const bills=data.billCycles.filter(c=>{const b=data.bills.find(b=>b.id===c.billId);return !b || (!b.installmentPlan?.paidOff && (scheduledBillDate(b,c.dueDate)||c.actualAmount!=null||data.billPayments.some(p=>p.cycleId===c.id)))}).map(c=>{const bill=data.bills.find(b=>b.id===c.billId);return {...c,...cycleTotals(c,data.billPayments,now),cycleId:c.id,id:`bill-${c.id}`,kind:'bill',name:bill?.name||'Bill',active:bill?.active!==false,fundingType:find(bill?.accountId)?.type||'unassigned',accountName:find(bill?.accountId)?.name||'Unassigned',dueDate:new Date(`${c.dueDate}T12:00:00`),dateKey:c.dueDate}}).filter(c=>(c.active||c.dateKey<=today)&&(c.remaining>0||c.dateKey>=today||c.needsReview))
-  return [...cards,...bills].sort((a,b)=>a.dateKey.localeCompare(b.dateKey)||a.name.localeCompare(b.name))
-}
-// The Bills page should reassure someone that this month's bill was handled,
-// while the dashboard remains focused on future unpaid obligations.
-export function billDisplayCycle(data,bill,now=new Date()) {
-  if(bill.installmentPlan?.paidOff)return undefined
-  const today=localDate(now),cycles=(data.billCycles||[]).filter(c=>c.billId===bill.id&&(scheduledBillDate(bill,c.dueDate)||c.actualAmount!=null||(data.billPayments||[]).some(p=>p.cycleId===c.id))),totals=cycle=>cycleTotals(cycle,data.billPayments||[],now)
-  const overdue=cycles.filter(c=>c.dueDate<today&&totals(c).remaining>0).sort((a,b)=>a.dueDate.localeCompare(b.dueDate))[0]
-  if(overdue)return overdue
-  if(bill.frequency==='monthly'){
-    const currentMonth=today.slice(0,7),current=cycles.filter(c=>c.dueDate.startsWith(currentMonth)).sort((a,b)=>a.dueDate.localeCompare(b.dueDate))[0]
-    if(current)return current
-  }
-  return cycles.filter(c=>c.dueDate>=today&&totals(c).remaining>0).sort((a,b)=>a.dueDate.localeCompare(b.dueDate))[0]
-}
-export function cashAfterObligations(data, now=new Date(), throughDate='') {
-  // Only cash-funded bills and recorded card minimums consume this estimate.
-  // Card charges already live in debt balances; reserving them again has no release rule.
-  const obligations=trackedObligations(data,now)
-  const cash=data.accounts.filter(a=>a.type!=='credit').reduce((n,a)=>n+cents(a.balance),0)
-  const reserved=obligations.filter(o=>(!throughDate||o.dateKey<=throughDate)&&(o.kind==='card'||o.fundingType!=='credit')).reduce((n,o)=>n+cents(o.remaining),0)
-  return dollars(cash-reserved)
-}
-export function cashThroughMonthEnd(data,now=new Date()) {
-  const monthEnd=localDate(new Date(now.getFullYear(),now.getMonth()+1,0,12))
-  return cashAfterObligations(data,now,monthEnd)
-}
 function amount(value, allowZero=false) {
   const n=Number(value)
   if(!Number.isFinite(n)||n<(allowZero?0:0.01)||Math.abs(n*100-Math.round(n*100))>0.00001) throw new Error('Enter a valid amount with at most two decimal places.')
@@ -408,6 +347,3 @@ export function removeRecurringPayment(source,id,now=new Date()) {
   return data
 }
 
-export function netSpendingEntries(data) {
-  return [...data.transactions.filter(t=>t.status!=='pending'&&(t.kind==='purchase'||t.kind==='refund')).flatMap(t=>expandSplits({...t,...(t.kind==='refund'?{splits:refundReportingParts(data,t)}:{}),amount:t.kind==='refund'?-Number(t.amount):Number(t.amount)}).map(categorizeSpendingEntry)),...data.billPayments.filter(p=>p.status!=='pending').map(p=>categorizeSpendingEntry({...p,merchant:p.billName,category:p.category||'Other',subcategory:p.subcategory||'',accountId:p.bankId,kind:'purchase'}))]
-}
