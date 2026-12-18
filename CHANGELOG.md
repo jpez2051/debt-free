@@ -2,6 +2,14 @@
 
 All notable Debt Free builds are tracked here.
 
+## v0.16.2 — Page boundaries
+
+- Preserve v0.16.1 on a dedicated recovery branch before moving page rendering.
+- Extract Accounts, Debts, Payoff Plan, Spending and Insights into dedicated page modules while leaving application state and financial behavior unchanged.
+- Move spending breakdown rendering out of `App.jsx` and keep its grouping/sorting behavior covered by regression tests.
+- Update source-coupled tests to follow the new module boundaries without weakening the underlying financial and UI assertions.
+- Reduce `App.jsx` from roughly 58,000 to 48,000 characters and tighten its CI ceiling to 49,000, with explicit budgets for the new page modules.
+
 ## v0.16.1 — Auditable validation and smaller application shell
 
 - Preserve v0.16.0 on a dedicated recovery branch before the second maintainability pass.
