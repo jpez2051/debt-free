@@ -26,7 +26,7 @@ test('unpayable plans never produce fictitious months or interest savings',()=>{
 test('shared field styles cover plain inputs and matched currency controls on desktop and phone',async()=>{
  const css=await readFile(new URL('../src/forms.css',import.meta.url),'utf8'),styles=await readFile(new URL('../src/styles.css',import.meta.url),'utf8')
  assert.match(styles,/@import '.\/forms.css'/);assert.match(css,/\.field > input/);assert.match(css,/min-height: 50px/);assert.match(css,/focus-within/);assert.match(css,/repeat\(2, minmax\(0, 1fr\)\)/);assert.match(css,/@media \(max-width: 600px\)/)
- const app=await readFile(new URL('../src/App.jsx',import.meta.url),'utf8');assert.match(app,/amount=\{scenarioBoost\} months=\{scenarioMonths\}/,'scenario values stay in app session state across page navigation')
+ const app=await readFile(new URL('../src/App.jsx',import.meta.url),'utf8'),payoffPage=await readFile(new URL('../src/pages/PayoffPage.jsx',import.meta.url),'utf8');assert.match(app,/scenarioBoost=\{scenarioBoost\} scenarioMonths=\{scenarioMonths\}/,'scenario values stay in app session state across page navigation');assert.match(payoffPage,/amount=\{scenarioBoost\} months=\{scenarioMonths\}/)
  const server=await createServer({server:{middlewareMode:true},appType:'custom'})
  try{const {default:TemporaryBoost}=await server.ssrLoadModule('/src/TemporaryBoost.jsx');const html=renderToStaticMarkup(React.createElement(TemporaryBoost,{budget,strategy:'avalanche',baseline}));assert.match(html,/Extra boost each month/);assert.match(html,/For how many months/);assert.match(html,/max="1200"/);assert.match(html,/aria-live="polite"/);assert.match(html,/does not record a payment/)}finally{await server.close()}
 })
