@@ -61,7 +61,8 @@ test('unreviewed, superseded, and moved statement months do not produce misleadi
 
 test('Debts presents the calculated insight without changing the saved payoff-plan extra',async()=>{
   const app=await readFile(new URL('../src/App.jsx',import.meta.url),'utf8')
-  assert.match(app,/<PaymentEffort data=\{data\}/)
+  const debtsPage=await readFile(new URL('../src/pages/DebtsPage.jsx',import.meta.url),'utf8')
+  assert.match(debtsPage,/<PaymentEffort data=\{data\}/)
   assert.match(app,/paymentIntent==='extra'/)
   const server=await createServer({server:{middlewareMode:true},appType:'custom'})
   try {
