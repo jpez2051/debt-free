@@ -3,13 +3,14 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
 test('v0.5.14 spending supports category and merchant breakdowns', async()=>{
-  const app=await readFile(new URL('../src/App.jsx',import.meta.url),'utf8')
-  assert.match(app,/function SpendingBreakdown/)
-  assert.match(app,/value="category">Main category/)
-  assert.match(app,/value="merchant">Merchant/)
-  assert.match(app,/Highest spend/)
-  assert.match(app,/Most recent/)
-  assert.match(app,/group\.details\.map/)
+  const page=await readFile(new URL('../src/pages/SpendingPage.jsx',import.meta.url),'utf8')
+  const breakdown=await readFile(new URL('../src/SpendingBreakdown.jsx',import.meta.url),'utf8')
+  assert.match(breakdown,/function SpendingBreakdown/)
+  assert.match(page,/value="category">Main category/)
+  assert.match(page,/value="merchant">Merchant/)
+  assert.match(page,/Highest spend/)
+  assert.match(page,/Most recent/)
+  assert.match(breakdown,/group\.details\.map/)
 })
 
 test('v0.5.14 learns merchant suggestions from saved expenses',async()=>{
