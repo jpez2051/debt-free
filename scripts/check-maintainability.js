@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const budgets={
-  'src/App.jsx':49000,
+  'src/App.jsx':47000,
+  'src/pages/ActivityPage.jsx':4600,
   'src/pages/AccountsPage.jsx':1000,
   'src/pages/DebtsPage.jsx':4500,
   'src/pages/PayoffPage.jsx':3600,
