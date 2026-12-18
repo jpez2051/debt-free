@@ -2,6 +2,13 @@
 
 All notable Debt Free builds are tracked here.
 
+## v0.16.3 — Activity page boundary
+
+- Preserve v0.16.2 on a dedicated recovery branch before extracting Activity.
+- Move Activity actions, transaction presentation, pending-clear controls, filters and cross-page navigation into a dedicated page module.
+- Keep editing, removal, bill linking and pending-entry behavior unchanged and covered by the existing Activity regression suite.
+- Reduce `App.jsx` further and tighten its CI ceiling to 47,000 characters; give Activity its own explicit size budget.
+
 ## v0.16.2 — Page boundaries
 
 - Preserve v0.16.1 on a dedicated recovery branch before moving page rendering.
