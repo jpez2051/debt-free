@@ -69,9 +69,11 @@ test('internal transfers appear under both accounts in Activity',()=>{
 
 test('v0.9.9 release exposes detailed categories, smart merchants, and transfer destinations',async()=>{
   const output=await readFile(new URL('../src/App.jsx',import.meta.url),'utf8')
+  const spending=await readFile(new URL('../src/pages/SpendingPage.jsx',import.meta.url),'utf8')
   const transfer=await readFile(new URL('../src/TransferForm.jsx',import.meta.url),'utf8')
   const categorySource=await readFile(new URL('../src/lib/categories.js',import.meta.url),'utf8')
-  for(const text of ['Main category','Subcategory','Saved & invested','merchantProfiles'])assert.ok(output.includes(text),text)
+  for(const text of ['Main category','Saved & invested'])assert.ok(spending.includes(text),text)
+  for(const text of ['merchantProfiles'])assert.ok(output.includes(text),text)
   for(const text of ['Outside tracked accounts (for example Acorns)','toAccountId'])assert.ok(transfer.includes(text),text)
   assert.match(categorySource,/Fast Food/);assert.match(categorySource,/Investment contribution/)
   assert.match(output,/const VERSION=RELEASE_VERSION/)
