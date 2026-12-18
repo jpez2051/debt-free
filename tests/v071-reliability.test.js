@@ -20,8 +20,9 @@ test('backup validation accepts negative cash balances but rejects broken refere
 
 test('the direct source uses device-local dates and honest empty states',async()=>{
   const app=await readFile(new URL('../src/App.jsx',import.meta.url),'utf8')
+  const dashboard=await readFile(new URL('../src/DashboardDetails.jsx',import.meta.url),'utf8')
   assert.match(app,/dateValue\(\)/)
   assert.match(app,/cashPosition/)
-  assert.match(app,/cards\.length\?\(plan\.paidOff\?String\(plan\.months\)/)
+  assert.match(dashboard,/cardsCount\?\(plan\.paidOff\?String\(plan\.months\)/)
   assert.match(app,/confirmOutflow/)
 })
