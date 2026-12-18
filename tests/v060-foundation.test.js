@@ -15,6 +15,7 @@ test('v0.6.0 starts new browsers empty and keeps reporting state in the app',asy
 
 test('the direct source exposes reporting controls and first-account onboarding',async()=>{
   const app=await readFile(new URL('../src/App.jsx',import.meta.url),'utf8')
+  const dashboard=await readFile(new URL('../src/DashboardDetails.jsx',import.meta.url),'utf8')
   assert.match(app,/START WITH REAL DATA/)
-  assert.ok((app.match(/<PeriodPicker/g)||[]).length>=3)
+  assert.ok(((app.match(/<PeriodPicker/g)||[]).length+(dashboard.match(/<PeriodPicker/g)||[]).length)>=3)
 })

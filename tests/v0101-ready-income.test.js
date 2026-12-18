@@ -59,9 +59,12 @@ test('a confirmed payday advances the visible schedule to the next unconfirmed d
 
 test('dashboard reporting controls sit outside the payday panel and above reporting totals',async()=>{
   const app=await readFile(new URL('../src/App.jsx',import.meta.url),'utf8')
+  const dashboard=await readFile(new URL('../src/DashboardDetails.jsx',import.meta.url),'utf8')
   const forecast=await readFile(new URL('../src/IncomeForecast.jsx',import.meta.url),'utf8')
-  const forecastPosition=app.indexOf('<IncomeForecast data={data}'),report=app.indexOf('<details className="dashboard-details">'),picker=app.indexOf('<PeriodPicker value={reportPeriod}',report)
-  assert.ok(forecastPosition>=0&&report>forecastPosition&&picker>report,'reporting controls remain outside the payday forecast')
+  const forecastPosition=app.indexOf('<IncomeForecast data={data}'),report=app.indexOf('<DashboardDetails ')
+  assert.ok(forecastPosition>=0&&report>forecastPosition,'reporting controls remain outside the payday forecast')
+  assert.match(dashboard,/<details className="dashboard-details">/)
+  assert.match(dashboard,/<PeriodPicker value={reportPeriod}/)
   assert.doesNotMatch(forecast,/reporting-period-anchor/)
 })
 

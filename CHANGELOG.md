@@ -2,6 +2,14 @@
 
 All notable Debt Free builds are tracked here.
 
+## v0.16.1 — Auditable validation and smaller application shell
+
+- Preserve v0.16.0 on a dedicated recovery branch before the second maintainability pass.
+- Replace the monolithic backup validator with named validators for accounts, transactions, payments, bills, statements, bill cycles, adjustments, income schedules, debt progress, cash plans and workspace metadata.
+- Keep `validateData` backward compatible while adding focused validator regression tests.
+- Extract shared UI primitives and dashboard reporting/details from `App.jsx` without changing financial calculations or user-facing behavior.
+- Tighten maintainability budgets to the smaller file sizes and cap unlisted source modules at 25,000 characters so new oversized modules fail CI by default.
+
 ## v0.16.0 — Maintainability foundation
 
 - Preserve v0.15.6 on a dedicated recovery branch before structural changes.
