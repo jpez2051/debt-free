@@ -4,13 +4,16 @@ import { fileURLToPath } from 'node:url'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const budgets={
-  'src/App.jsx':63000,
+  'src/App.jsx':58500,
   'src/lib/finance.js':38500,
-  'src/lib/backup.js':9500,
+  'src/lib/backup.js':500,
+  'src/lib/dataValidation.js':14500,
+  'src/DashboardDetails.jsx':4500,
+  'src/UiPrimitives.jsx':2500,
   'src/BillsPage.jsx':13500,
   'src/ReliabilityCenter.jsx':15500,
 }
-const genericMax=70000
+const genericMax=25000
 const sourceExtensions=new Set(['.js','.jsx'])
 
 async function walk(dir){
