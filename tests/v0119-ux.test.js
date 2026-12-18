@@ -56,6 +56,7 @@ test('long review sections collapse without deleting records or changing balance
     assert.deepEqual(data,before)
   }finally{await server.close()}
   const app=await readFile(new URL('../src/App.jsx',import.meta.url),'utf8')
-  assert.match(app,/View recorded payments \(\{data\.payments\.length\}\)/)
+  const debtsPage=await readFile(new URL('../src/pages/DebtsPage.jsx',import.meta.url),'utf8')
+  assert.match(debtsPage,/View recorded payments \(\{data\.payments\.length\}\)/)
   assert.doesNotMatch(app,/data\.bills\.sort/)
 })
